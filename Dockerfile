@@ -8,7 +8,9 @@ WORKDIR /app
 
 COPY qualifications/Outils-de-qualification/requirements.txt /app/requirements.txt
 RUN pip install --upgrade pip && pip install -r /app/requirements.txt
-RUN playwright install --with-deps chromium
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && playwright install --with-deps chromium
 
 COPY . /app
 
