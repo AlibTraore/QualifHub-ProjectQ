@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Modifier la Suite{% else %}Nouvelle Suite{% endif %} - Qualification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="qh-surface-card">
+            <div class="pb-3 mb-4" style="border-bottom: 1px solid var(--border-subtle);">
+                <h2 class="qh-page-title mb-1" style="font-size: 1.15rem;">
+                    {% if form.instance.pk %}Modifier la Suite (Playlist){% else %}Nouvelle Suite (Playlist){% endif %}
+                </h2>
+                <p class="qh-page-sub mb-0">Application : <strong>{{ active_application.nom_app }}</strong></p>
+            </div>
+
+            <form method="POST" id="suite-playlist-form">
+                {% csrf_token %}
+                {{ form.cas_ordre }}
+                <input type="hidden" name="inclure_prerequis" id="inclure-prerequis-input" value="0">
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.nom_suite.id_for_label }}" class="form-label fw-semibold">
+                            Intitulé de la suite <span class="text-danger">*</span>
+                        </label>
+                        {{ form.nom_suite }}
+                        {% if form.nom_suite.errors %}
+                            <div class="text-danger small mt-1">{{ form.nom_suite.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                            Description
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Bannière dynamique de contrôle des pré-requis E2E -->
+                <div id="prereq-alert-box" class="p-3 mb-3 d-none" style="background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold small mb-1">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Pré-requis E2E manquant(s) dans la sélection
+                            </div>
+                            <ul id="prereq-alert-list" class="mb-0 ps-3 small"></ul>
+                        </div>
+                        <button type="button" id="btn-auto-prereq" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i>Inclure les pré-requis en amont
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sélecteur Playlist ordonnée -->
+                <div class="mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="form-label fw-semibold mb-0">Cas inclus dans la suite</label>
+                            <span id="suite-selected-count" class="qh-count-pill">0 sélectionné</span>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="qh-filter-pills">
+                                <button type="button" class="qh-filter-btn active" data-playlist-type="ALL">Tous</button>
+                                <button type="button" class="qh-filter-btn" data-playlist-type="SMOKE">Smoke</button>
+                                <button type="button" class="qh-filter-btn" data-playlist-type="E2E">E2E</button>
+                                <button type="button" class="qh-filter-btn" data-playlist-type="REGRESSION">Non-régression</button>
+                            </div>
+                            <input type="text" id="suite-cas-search" class="form-control form-control-sm" style="width: 190px;" placeholder="Filtrer un cas...">
+                            <button type="button" id="btn-check-all" class="btn btn-sm btn-outline-secondary">Tout cocher</button>
+                            <button type="button" id="btn-uncheck-all" class="btn btn-sm btn-outline-secondary">Tout décocher</button>
+                        </div>
+                    </div>
+
+                    {% if cas_catalogue %}
+                    <div class="table-responsive" style="border: 1px solid var(--border); max-height: 420px; overflow-y: auto;">
+                        <table class="qh-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 78px;">Ordre</th>
+                                    <th style="width: 44px;" class="text-center">Incl.</th>
+                                    <th>Cas de test</th>
+                                    <th style="width: 90px;">Priorité</th>
+                                    <th style="width: 130px;">Type</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sortable-playlist-body">
+                                {% for cas in cas_catalogue %}
+                                <tr class="playlist-cas-row"
+                                    data-cas-id="{{ cas.id }}"
+                                    data-type="{{ cas.type_test }}"
+                                    data-priorite="{{ cas.niveau_priorite }}"
+                                    data-search="{{ cas.titre_test|lower }}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-grip-vertical text-muted me-2 playlist-handle" title="Glisser pour ordonner" style="cursor: move;"></i>
+                                            <span class="badge-code playlist-pos">—</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="checkbox"
+                                               class="form-check-input playlist-checkbox"
+                                               name="cas_inclus"
+                                               value="{{ cas.id }}"
+                                               id="cas_chk_{{ cas.id }}"
+                                               {% if cas.id in selected_ids %}checked{% endif %}>
+                                    </td>
+                                    <td>
+                                        <label for="cas_chk_{{ cas.id }}" class="fw-semibold d-block mb-0" style="cursor: pointer; color: var(--text-title);">
+                                            {{ cas.titre_test }}
+                                        </label>
+                                        {% if cas.prerequis %}
+                                        <small class="text-muted">Pré-requis : <strong>{{ cas.prerequis.titre_test }}</strong></small>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge-code">{{ cas.niveau_priorite }}</span></td>
+                                    <td><span class="qh-status-pill qh-status-pending">{{ cas.get_type_test_display }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted d-block mt-1">Cochez les cas à inclure et glissez les lignes pour définir leur ordre d'exécution propre à cette suite.</small>
+                    {% else %}
+                    <div class="p-4 text-center text-muted small" style="border: 1px solid var(--border); background: var(--surface-muted);">
+                        Aucun cas de test dans le catalogue de cette application.
+                        <a href="{% url 'creer_cas' %}" class="text-primary fw-semibold">Créer un cas de test</a>.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
+                    <a href="{% url 'liste_suites' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check-lg"></i>
+                        <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Enregistrer la suite{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const prereqMap = {{ cas_prerequis_json|safe }};
+    const tbody = document.getElementById("sortable-playlist-body");
+    const ordreInput = document.getElementById("{{ form.cas_ordre.id_for_label }}");
+    const countPill = document.getElementById("suite-selected-count");
+    const alertBox = document.getElementById("prereq-alert-box");
+    const alertList = document.getElementById("prereq-alert-list");
+    const btnAutoPrereq = document.getElementById("btn-auto-prereq");
+    const inclureInput = document.getElementById("inclure-prerequis-input");
+    const searchInput = document.getElementById("suite-cas-search");
+    const typeBtns = document.querySelectorAll("[data-playlist-type]");
+
+    if (!tbody) return;
+
+    let activeType = "ALL";
+
+    function getCheckedIdsInDomOrder() {
+        const ids = [];
+        tbody.querySelectorAll(".playlist-cas-row").forEach(row => {
+            const cb = row.querySelector(".playlist-checkbox");
+            if (cb && cb.checked) {
+                ids.push(parseInt(row.dataset.casId, 10));
+            }
+        });
+        return ids;
+    }
+
+    function collectMissingPrerequisites(checkedIds) {
+        const checkedSet = new Set(checkedIds);
+        const missingIds = [];
+        const missingSet = new Set();
+        const messages = [];
+
+        checkedIds.forEach(cid => {
+            const info = prereqMap[String(cid)];
+            if (!info) return;
+            const visited = new Set([cid]);
+            let cur = info.prerequis_id;
+            const chain = [];
+            while (cur && !visited.has(cur)) {
+                visited.add(cur);
+                const pInfo = prereqMap[String(cur)];
+                if (!pInfo) break;
+                chain.unshift(pInfo);
+                cur = pInfo.prerequis_id;
+            }
+            chain.forEach(pInfo => {
+                if (!checkedSet.has(pInfo.id)) {
+                    if (!missingSet.has(pInfo.id)) {
+                        missingSet.add(pInfo.id);
+                        missingIds.push(pInfo.id);
+                    }
+                    messages.push(`« ${info.titre} » requiert « ${pInfo.titre} »`);
+                }
+            });
+        });
+
+        return { missingIds, messages };
+    }
+
+    function syncPlaylistState() {
+        let pos = 0;
+        const checkedIds = [];
+
+        tbody.querySelectorAll(".playlist-cas-row").forEach(row => {
+            const cb = row.querySelector(".playlist-checkbox");
+            const badge = row.querySelector(".playlist-pos");
+            if (cb && cb.checked) {
+                pos += 1;
+                checkedIds.push(parseInt(row.dataset.casId, 10));
+                if (badge) badge.textContent = "#" + pos;
+                row.style.backgroundColor = "var(--brand-soft)";
+            } else {
+                if (badge) badge.textContent = "—";
+                row.style.backgroundColor = "";
+            }
+        });
+
+        if (ordreInput) {
+            ordreInput.value = checkedIds.join(",");
+        }
+        if (countPill) {
+            countPill.textContent = pos + (pos > 1 ? " sélectionnés" : " sélectionné");
+        }
+
+        const { missingIds, messages } = collectMissingPrerequisites(checkedIds);
+        if (alertBox && alertList) {
+            if (missingIds.length > 0) {
+                alertList.innerHTML = messages.map(m => `<li>${m}</li>`).join("");
+                alertBox.classList.remove("d-none");
+            } else {
+                alertBox.classList.add("d-none");
+                alertList.innerHTML = "";
+            }
+        }
+    }
+
+    function applyFilters() {
+        const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+        tbody.querySelectorAll(".playlist-cas-row").forEach(row => {
+            const matchType = activeType === "ALL" || row.dataset.type === activeType;
+            const matchSearch = !q || (row.dataset.search || "").includes(q);
+            row.style.display = matchType && matchSearch ? "" : "none";
+        });
+    }
+
+    tbody.addEventListener("change", function (e) {
+        if (e.target.classList.contains("playlist-checkbox")) {
+            syncPlaylistState();
+        }
+    });
+
+    if (btnAutoPrereq) {
+        btnAutoPrereq.addEventListener("click", function () {
+            const checkedIds = getCheckedIdsInDomOrder();
+            const { missingIds } = collectMissingPrerequisites(checkedIds);
+            // Déplace les pré-requis manquants en tête de la playlist et les coche
+            const firstRow = tbody.firstElementChild;
+            missingIds.forEach(mid => {
+                const row = tbody.querySelector(`.playlist-cas-row[data-cas-id="${mid}"]`);
+                if (row) {
+                    const cb = row.querySelector(".playlist-checkbox");
+                    if (cb) cb.checked = true;
+                    tbody.insertBefore(row, firstRow);
+                }
+            });
+            if (inclureInput) inclureInput.value = "1";
+            syncPlaylistState();
+        });
+    }
+
+    const btnCheckAll = document.getElementById("btn-check-all");
+    const btnUncheckAll = document.getElementById("btn-uncheck-all");
+    if (btnCheckAll) {
+        btnCheckAll.addEventListener("click", function () {
+            tbody.querySelectorAll(".playlist-cas-row").forEach(row => {
+                if (row.style.display !== "none") {
+                    const cb = row.querySelector(".playlist-checkbox");
+                    if (cb) cb.checked = true;
+                }
+            });
+            syncPlaylistState();
+        });
+    }
+    if (btnUncheckAll) {
+        btnUncheckAll.addEventListener("click", function () {
+            tbody.querySelectorAll(".playlist-cas-row").forEach(row => {
+                if (row.style.display !== "none") {
+                    const cb = row.querySelector(".playlist-checkbox");
+                    if (cb) cb.checked = false;
+                }
+            });
+            syncPlaylistState();
+        });
+    }
+
+    if (searchInput) searchInput.addEventListener("input", applyFilters);
+    typeBtns.forEach(btn => {
+        btn.addEventListener("click", function () {
+            typeBtns.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            activeType = btn.dataset.playlistType || "ALL";
+            applyFilters();
+        });
+    });
+
+    if (typeof Sortable !== "undefined") {
+        new Sortable(tbody, {
+            animation: 150,
+            handle: ".playlist-handle",
+            ghostClass: "table-active",
+            onEnd: syncPlaylistState
+        });
+    }
+
+    syncPlaylistState();
+});
+</script>
+{% endblock %}

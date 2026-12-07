@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Suites (Playlists) - {{ active_application.nom_app }}{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <h1 class="qh-page-title">Suites de test</h1>
+        <p class="qh-page-sub">{{ active_application.nom_app }}</p>
+    </div>
+    <a href="{% url 'creer_suite' %}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+        <i class="bi bi-plus-lg"></i>
+        <span>Nouvelle suite</span>
+    </a>
+</div>
+
+<div class="qh-surface-card">
+    <div class="qh-surface-head">
+        <h2 class="qh-surface-title">
+            <span>Playlists</span>
+            <span class="qh-count-pill">{{ suites|length }}</span>
+        </h2>
+    </div>
+
+    <div class="table-responsive">
+        <table class="qh-table">
+            <thead>
+                <tr>
+                    <th>Suite</th>
+                    <th style="width: 110px;">Cas inclus</th>
+                    <th>Composition ordonnée</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for suite in suites %}
+                <tr class="qh-row">
+                    <td>
+                        <div class="fw-semibold" style="color: var(--text-title);">{{ suite.nom_suite }}</div>
+                        {% if suite.description %}
+                        <small class="text-muted">{{ suite.description }}</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'liste_cas' %}?suite_id={{ suite.id }}" class="badge-code text-decoration-none">
+                            {{ suite.nb_cas }} cas
+                        </a>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1 align-items-center">
+                            {% for cas in suite.cas_playlist|slice:":5" %}
+                                <span class="badge-code">#{{ forloop.counter }} {{ cas.titre_test|truncatechars:34 }}</span>
+                            {% empty %}
+                                <span class="text-muted small">Aucun cas sélectionné</span>
+                            {% endfor %}
+                            {% if suite.cas_playlist|length > 5 %}
+                                <span class="text-muted small">+{{ suite.cas_playlist|length|add:"-5" }}</span>
+                            {% endif %}
+                        </div>
+                        {% if suite.analyse_prerequis.a_des_manquants %}
+                        <div class="mt-1">
+                            <span class="qh-status-pill qh-status-warning">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                {{ suite.analyse_prerequis.manquants|length }} pré-requis manquant(s)
+                            </span>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                            <a href="{% url 'modifier_suite' suite.id %}" class="btn btn-sm btn-outline-primary" title="Composer / Modifier"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'supprimer_suite' suite.id %}" class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="return confirm('Supprimer cette suite de test ? Les cas restent dans le catalogue.');"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">
+                        Aucune suite créée pour {{ active_application.nom_app }}.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

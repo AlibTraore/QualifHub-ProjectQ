@@ -1,0 +1,251 @@
+{
+  "projet": {
+    "code": "PRJ-BDM-01",
+    "nom": "BDM Kunkan - Banque Digitale"
+  },
+  "application": {
+    "nom": "Portail Public BDM Kunkan",
+    "version": "1.0.0",
+    "url_base": "https://test.bdmkunkan.ml/public/home",
+    "description": "Portail public bancaire BDM Kunkan"
+  },
+  "environnement": {
+    "nom": "Recette",
+    "type": "RECETTE",
+    "url_base": "https://test.bdmkunkan.ml/public/home"
+  },
+  "suite": {
+    "nom": "Suite Ouverture de Compte",
+    "description": "Qualification du parcours d'ouverture de compte"
+  },
+  "cas_de_test": {
+    "titre": "Ouverture d'un Compte Courant Personne Physique",
+    "description": "Parcours complet ouverture de compte jusqu'à l'écran OTP",
+    "priorite": "P1",
+    "type": "E2E",
+    "ordre": 1
+  },
+  "etapes": [
+    {
+      "ordre": 1,
+      "action": "GOTO",
+      "cible": "https://test.bdmkunkan.ml/public/home",
+      "valeur": "",
+      "attendu": "Page d'accueil chargée",
+      "description": "Accès au portail public"
+    },
+    {
+      "ordre": 2,
+      "action": "ASSERT_VISIBLE",
+      "cible": "button:has-text(\"Ouvrir un compte bancaire\")",
+      "valeur": "",
+      "attendu": "Bouton d'ouverture visible",
+      "description": "Vérification présence CTA"
+    },
+    {
+      "ordre": 3,
+      "action": "CLICK",
+      "cible": "button:has-text(\"Ouvrir un compte bancaire\")",
+      "valeur": "",
+      "attendu": "Modale d'action ouverte",
+      "description": "Ouverture modale de choix"
+    },
+    {
+      "ordre": 4,
+      "action": "CLICK",
+      "cible": "div.bloc_main_background:has-text(\"Ouverture de compte\")",
+      "valeur": "",
+      "attendu": "Écran de choix de compte affiché",
+      "description": "Choix 'Ouverture de compte'"
+    },
+    {
+      "ordre": 5,
+      "action": "CHECK",
+      "cible": "input[name=\"choixCompte\"][value=\"1\"]",
+      "valeur": "",
+      "attendu": "Compte courant coché",
+      "description": "Sélection type Compte Courant"
+    },
+    {
+      "ordre": 6,
+      "action": "CLICK",
+      "cible": "nz-select:has([id*=\"agence\"]) nz-select-top-control",
+      "valeur": "",
+      "attendu": "Menu agence ouvert",
+      "description": "Déroulement select agence"
+    },
+    {
+      "ordre": 7,
+      "action": "CLICK",
+      "cible": ".cdk-overlay-container nz-option-item >> nth=0",
+      "valeur": "",
+      "attendu": "Agence sélectionnée",
+      "description": "Choix 1ère agence"
+    },
+    {
+      "ordre": 8,
+      "action": "CLICK",
+      "cible": "button:has-text(\"Suivant\")",
+      "valeur": "",
+      "attendu": "Étape 2/9 affichée",
+      "description": "Validation étape agence"
+    },
+    {
+      "ordre": 9,
+      "action": "CLICK",
+      "cible": "nz-select:has([id*=\"civilite\"]) nz-select-top-control",
+      "valeur": "",
+      "attendu": "Select civilité ouvert",
+      "description": "Ouverture civilité"
+    },
+    {
+      "ordre": 10,
+      "action": "CLICK",
+      "cible": ".cdk-overlay-container .ant-select-item-option >> nth=0",
+      "valeur": "",
+      "attendu": "Civilité sélectionnée",
+      "description": "Sélection civilité (Monsieur)"
+    },
+    {
+      "ordre": 11,
+      "action": "FILL",
+      "cible": "input[placeholder=\"Nom\"]",
+      "valeur": "Traore",
+      "attendu": "Nom renseigné",
+      "description": "Saisie du Nom"
+    },
+    {
+      "ordre": 12,
+      "action": "FILL",
+      "cible": "input[placeholder=\"Prénoms\"]",
+      "valeur": "Aliou",
+      "attendu": "Prénom renseigné (>= 5 lettres)",
+      "description": "Saisie du Prénom"
+    },
+    {
+      "ordre": 13,
+      "action": "CLICK",
+      "cible": "nz-date-picker",
+      "valeur": "",
+      "attendu": "Calendrier ouvert",
+      "description": "Ouverture DatePicker"
+    },
+    {
+      "ordre": 14,
+      "action": "CLICK",
+      "cible": ".ant-picker-header-year-btn",
+      "valeur": "",
+      "attendu": "Années affichées",
+      "description": "Bascule vers sélection année"
+    },
+    {
+      "ordre": 15,
+      "action": "CLICK",
+      "cible": ".ant-picker-header-super-prev-btn",
+      "valeur": "",
+      "attendu": "Décennie précédente",
+      "description": "Recul -10 ans"
+    },
+    {
+      "ordre": 16,
+      "action": "CLICK",
+      "cible": ".ant-picker-header-super-prev-btn",
+      "valeur": "",
+      "attendu": "Décennie précédente",
+      "description": "Recul -10 ans"
+    },
+    {
+      "ordre": 17,
+      "action": "CLICK",
+      "cible": "td:has-text(\"2000\")",
+      "valeur": "",
+      "attendu": "Année 2000 sélectionnée",
+      "description": "Choix année 2000"
+    },
+    {
+      "ordre": 18,
+      "action": "CLICK",
+      "cible": ".ant-picker-cell-in-view:has-text(\"15\")",
+      "valeur": "",
+      "attendu": "Jour 15 sélectionné",
+      "description": "Choix du jour"
+    },
+    {
+      "ordre": 19,
+      "action": "FILL",
+      "cible": "input[placeholder=\"Lieu de naissance\"]",
+      "valeur": "Bamako",
+      "attendu": "Lieu renseigné",
+      "description": "Saisie lieu de naissance"
+    },
+    {
+      "ordre": 20,
+      "action": "FILL",
+      "cible": "input[placeholder=\"Nationalité\"]",
+      "valeur": "Malienne",
+      "attendu": "Nationalité renseignée",
+      "description": "Saisie nationalité"
+    },
+    {
+      "ordre": 21,
+      "action": "CLICK",
+      "cible": "nz-select:has([id*=\"indicatif_principal\"]) nz-select-top-control",
+      "valeur": "",
+      "attendu": "Select indicatif ouvert",
+      "description": "Ouverture indicatif principal"
+    },
+    {
+      "ordre": 22,
+      "action": "CLICK",
+      "cible": ".cdk-overlay-container .ant-select-item-option:has-text(\"223\")",
+      "valeur": "",
+      "attendu": "Indicatif +223 choisi",
+      "description": "Sélection Mali +223"
+    },
+    {
+      "ordre": 23,
+      "action": "FILL",
+      "cible": "input[id*=\"telephone_principal\"]",
+      "valeur": "70123456",
+      "attendu": "Téléphone renseigné",
+      "description": "Saisie téléphone principal"
+    },
+    {
+      "ordre": 24,
+      "action": "FILL",
+      "cible": "input[placeholder=\"Email\"]",
+      "valeur": "aliou.traore@example.com",
+      "attendu": "Email renseigné",
+      "description": "Saisie email"
+    },
+    {
+      "ordre": 25,
+      "action": "CLICK",
+      "cible": "button:has-text(\"Suivant\")",
+      "valeur": "",
+      "attendu": "Écran OTP affiché",
+      "description": "Soumission de l'étape client"
+    },
+    {
+      "ordre": 26,
+      "action": "ASSERT_VISIBLE",
+      "cible": "input[placeholder=\"Code OTP\"]",
+      "valeur": "",
+      "attendu": "Modale OTP visible",
+      "description": "Vérification de l'arrivée sur l'écran OTP"
+    },
+    {
+      "ordre": 27,
+      "action": "WAIT",
+      "cible": "",
+      "valeur": "5000",
+      "attendu": "Pause de 5s pour observation visuelle",
+      "description": "Maintien de la vue visible"
+    }
+  ],
+  "campagne": {
+    "libelle": "Campagne BDM Kunkan - Tir Démonstration Visible",
+    "description": "Tir Playwright avec affichage de la fenêtre Chromium à l'écran"
+  }
+}
+

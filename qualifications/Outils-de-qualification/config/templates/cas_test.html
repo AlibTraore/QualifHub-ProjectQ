@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Catalogue des cas - Qualification{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <h1 class="qh-page-title">Catalogue des cas</h1>
+        {% if active_application %}
+        <p class="qh-page-sub">{{ active_application.nom_app }}{% if suite_filtre %} · Suite : <strong>{{ suite_filtre.nom_suite }}</strong>{% endif %}</p>
+        {% endif %}
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span id="reorder-status" class="qh-status-pill qh-status-success d-none">
+            <i class="bi bi-check-lg"></i> Ordre enregistré
+        </span>
+        <a href="{% url 'creer_cas' %}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nouveau cas</span>
+        </a>
+    </div>
+</div>
+
+<div class="qh-surface-card">
+    <div class="qh-surface-head">
+        <div class="d-flex align-items-center flex-wrap gap-3">
+            <h2 class="qh-surface-title">
+                <span>Scénarios</span>
+                <span class="qh-count-pill">{{ cas_list|length }}</span>
+            </h2>
+
+            {% if suites_app %}
+            <select id="filtre-suite-cas" class="form-select form-select-sm" style="width: auto; min-width: 185px;" onchange="filtrerCasParSuite(this.value)">
+                <option value="">Toutes les suites</option>
+                {% for s in suites_app %}
+                <option value="{{ s.id }}" {% if suite_filtre and suite_filtre.id == s.id %}selected{% endif %}>{{ s.nom_suite }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+        </div>
+
+        <div class="qh-filter-pills">
+            <button type="button" class="qh-filter-btn active" data-qh-filter="ALL">Tous</button>
+            <button type="button" class="qh-filter-btn" data-qh-filter="SMOKE">Smoke</button>
+            <button type="button" class="qh-filter-btn" data-qh-filter="E2E">E2E</button>
+            <button type="button" class="qh-filter-btn" data-qh-filter="REGRESSION">Non-régression</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="qh-table">
+            <thead>
+                <tr>
+                    <th style="width: 90px;">Ordre</th>
+                    <th>Titre &amp; Pré-requis</th>
+                    <th>Suites (Playlists)</th>
+                    <th style="width: 90px;">Priorité</th>
+                    <th style="width: 130px;">Type</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="sortable-cas-list">
+                {% for cas in cas_list %}
+                <tr class="sortable-row qh-row" data-id="{{ cas.id }}" data-qh-filter-value="{{ cas.type_test }}">
+                    <td>
+                        <div class="d-flex align-items-center">
+                            {% if not suite_filtre %}
+                            <i class="bi bi-grip-vertical text-muted me-2 handle" title="Réorganiser" style="cursor: move;"></i>
+                            {% endif %}
+                            <span class="badge-code ordre-badge">#{{ cas.ordre }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" style="color: var(--text-title);">{{ cas.titre_test }}</div>
+                        {% if cas.prerequis %}
+                        <div class="mt-1">
+                            <span class="qh-status-pill qh-status-warning" title="Cas devant être exécuté avant celui-ci">
+                                <i class="bi bi-link-45deg"></i>Pré-requis : {{ cas.prerequis.titre_test }}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for s in cas.suites_playlist.all %}
+                                <a href="{% url 'liste_cas' %}?suite_id={{ s.id }}" class="qh-app-badge text-decoration-none">{{ s.nom_suite }}</a>
+                            {% empty %}
+                                <span class="text-muted small">Catalogue seul</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge-code">{{ cas.niveau_priorite }}</span>
+                    </td>
+                    <td>
+                        <span class="qh-status-pill qh-status-pending">{{ cas.get_type_test_display }}</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                            <a href="{% url 'liste_etapes' %}?cas_id={{ cas.id }}" class="btn btn-sm btn-outline-secondary" title="Étapes"><i class="bi bi-lightning-charge"></i></a>
+                            <a href="{% url 'modifier_cas' cas.id %}" class="btn btn-sm btn-outline-primary" title="Modifier"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'supprimer_cas' cas.id %}" class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="return confirm('Supprimer ce cas de test ?');"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        Aucun cas de test enregistré{% if suite_filtre %} dans la suite « {{ suite_filtre.nom_suite }} »{% endif %}.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% csrf_token %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+function filtrerCasParSuite(suiteId) {
+    if (suiteId) {
+        window.location.href = "{% url 'liste_cas' %}?suite_id=" + suiteId;
+    } else {
+        window.location.href = "{% url 'liste_cas' %}";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    const list = document.getElementById("sortable-cas-list");
+    const statusBadge = document.getElementById("reorder-status");
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    const allowDrag = {% if suite_filtre %}false{% else %}true{% endif %};
+
+    if (allowDrag && typeof Sortable !== "undefined" && list && list.children.length > 1) {
+        new Sortable(list, {
+            animation: 150,
+            handle: ".handle",
+            ghostClass: "table-active",
+            onEnd: function() {
+                const rows = list.querySelectorAll(".sortable-row");
+                const orderedIds = [];
+
+                rows.forEach((row, index) => {
+                    const badge = row.querySelector(".ordre-badge");
+                    if (badge) {
+                        badge.textContent = "#" + (index + 1);
+                    }
+                    orderedIds.push(parseInt(row.getAttribute("data-id")));
+                });
+
+                fetch("{% url 'reordonner_cas' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfToken
+                    },
+                    body: JSON.stringify({ ordre_ids: orderedIds })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "ok" && statusBadge) {
+                        statusBadge.classList.remove("d-none");
+                        setTimeout(() => {
+                            statusBadge.classList.add("d-none");
+                        }, 2500);
+                    }
+                })
+                .catch(err => console.error("Erreur réorganisation:", err));
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

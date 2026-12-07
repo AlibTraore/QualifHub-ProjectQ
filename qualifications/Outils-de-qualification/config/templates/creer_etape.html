@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Modifier l'Étape{% else %}Nouvelle Étape{% endif %} - Qualification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="qh-surface-card">
+            <div class="pb-3 mb-4" style="border-bottom: 1px solid var(--border-subtle);">
+                <h2 class="qh-page-title mb-0" style="font-size: 1.15rem;">
+                    {% if form.instance.pk %}Modifier l'Étape de Test{% else %}Nouvelle Étape de Test{% endif %}
+                </h2>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="row">
+                    <div class="col-md-8 mb-3">
+                        <label for="{{ form.cas_test.id_for_label }}" class="form-label fw-semibold">
+                            Cas de Test Associé <span class="text-danger">*</span>
+                        </label>
+                        {{ form.cas_test }}
+                        {% if form.cas_test.errors %}
+                            <div class="text-danger small mt-1">{{ form.cas_test.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="{{ form.ordre.id_for_label }}" class="form-label fw-semibold">
+                            Numéro d'Ordre <span class="text-danger">*</span>
+                        </label>
+                        {{ form.ordre }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.action.id_for_label }}" class="form-label fw-semibold">
+                        Action à Exécuter <span class="text-danger">*</span>
+                    </label>
+                    {{ form.action }}
+                </div>
+
+                <div class="mb-3" id="bloc-cible">
+                    <label for="{{ form.cible.id_for_label }}" class="form-label fw-semibold">
+                        Cible (Locator CSS / XPath)
+                    </label>
+                    {{ form.cible }}
+                    <small class="text-muted d-block mt-1">Ex: <code>#username</code>, <code>button[type='submit']</code>, <code>text=Connexion</code></small>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.valeur.id_for_label }}" class="form-label fw-semibold">
+                            Donnée à saisir / Valeur
+                        </label>
+                        {{ form.valeur }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.resultat_attendu.id_for_label }}" class="form-label fw-semibold">
+                            Résultat attendu
+                        </label>
+                        {{ form.resultat_attendu }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                        Description de l'action
+                    </label>
+                    {{ form.description }}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
+                    <a href="{% url 'liste_etapes' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check-lg"></i>
+                        <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Enregistrer l'Étape{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const actionSelect = document.getElementById('{{ form.action.id_for_label }}');
+        const blocCible = document.getElementById('bloc-cible');
+
+        function updateCibleVisibility() {
+            if (!actionSelect || !blocCible) return;
+            if (actionSelect.value === 'GOTO') {
+                blocCible.style.display = 'none';
+            } else {
+                blocCible.style.display = 'block';
+            }
+        }
+
+        if (actionSelect) {
+            actionSelect.addEventListener('change', updateCibleVisibility);
+            updateCibleVisibility();
+        }
+    });
+</script>
+{% endblock %}

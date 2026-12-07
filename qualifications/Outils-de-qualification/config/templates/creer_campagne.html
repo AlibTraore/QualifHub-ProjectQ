@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Modifier la Campagne{% else %}Nouvelle Campagne{% endif %} - Qualification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="qh-surface-card">
+            <div class="pb-3 mb-4" style="border-bottom: 1px solid var(--border-subtle);">
+                <h2 class="qh-page-title mb-1" style="font-size: 1.15rem;">
+                    {% if form.instance.pk %}Modifier la Campagne{% else %}Nouvelle Campagne{% endif %}
+                </h2>
+                <p class="qh-page-sub mb-0">Application : <strong>{{ active_application.nom_app }}</strong></p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="inclure_prerequis" id="camp-inclure-prerequis" value="0">
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.libelle_campagne.id_for_label }}" class="form-label fw-semibold">
+                            Libellé de la campagne <span class="text-danger">*</span>
+                        </label>
+                        {{ form.libelle_campagne }}
+                        {% if form.libelle_campagne.errors %}
+                            <div class="text-danger small mt-1">{{ form.libelle_campagne.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.environnement.id_for_label }}" class="form-label fw-semibold">
+                            Environnement cible <span class="text-danger">*</span>
+                        </label>
+                        {{ form.environnement }}
+                        {% if form.environnement.errors %}
+                            <div class="text-danger small mt-1">{{ form.environnement.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.suite_de_test.id_for_label }}" class="form-label fw-semibold">
+                            Suite (Playlist) <span class="text-muted fw-normal small">(optionnel)</span>
+                        </label>
+                        {{ form.suite_de_test }}
+                        {% if form.suite_de_test.errors %}
+                            <div class="text-danger small mt-1">{{ form.suite_de_test.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.statut_campagne.id_for_label }}" class="form-label fw-semibold">
+                            Statut initial
+                        </label>
+                        {{ form.statut_campagne }}
+                        {% if form.statut_campagne.errors %}
+                            <div class="text-danger small mt-1">{{ form.statut_campagne.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Alerte Pré-requis dynamique -->
+                <div id="camp-prereq-alert" class="p-3 mb-3 d-none" style="background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold small mb-1">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Pré-requis E2E manquant(s) dans le périmètre de la campagne
+                            </div>
+                            <ul id="camp-prereq-list" class="mb-0 ps-3 small"></ul>
+                        </div>
+                        <button type="button" id="btn-camp-auto-prereq" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i>Inclure les pré-requis manquants
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="form-label fw-semibold mb-0">Cas spécifiques à la carte</label>
+                            <span id="camp-selected-count" class="qh-count-pill">0 coché</span>
+                        </div>
+                        <input type="text" id="camp-cas-search" class="form-control form-control-sm" style="width: 210px;" placeholder="Filtrer les cas...">
+                    </div>
+
+                    {% if cas_catalogue %}
+                    <div class="table-responsive" style="border: 1px solid var(--border); max-height: 280px; overflow-y: auto;">
+                        <table class="qh-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 44px;" class="text-center">Incl.</th>
+                                    <th>Cas de test</th>
+                                    <th style="width: 85px;">Priorité</th>
+                                    <th style="width: 120px;">Type</th>
+                                </tr>
+                            </thead>
+                            <tbody id="camp-cas-body">
+                                {% for cas in cas_catalogue %}
+                                <tr class="camp-cas-row" data-cas-id="{{ cas.id }}" data-search="{{ cas.titre_test|lower }}">
+                                    <td class="text-center">
+                                        <input type="checkbox"
+                                               class="form-check-input camp-cas-checkbox"
+                                               name="cas_de_test"
+                                               value="{{ cas.id }}"
+                                               id="camp_cas_{{ cas.id }}"
+                                               {% if cas.id in selected_ids %}checked{% endif %}>
+                                    </td>
+                                    <td>
+                                        <label for="camp_cas_{{ cas.id }}" class="fw-semibold d-block mb-0" style="cursor: pointer;">{{ cas.titre_test }}</label>
+                                        {% if cas.prerequis %}
+                                        <small class="text-muted">Pré-requis : <strong>{{ cas.prerequis.titre_test }}</strong></small>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge-code">{{ cas.niveau_priorite }}</span></td>
+                                    <td><span class="qh-status-pill qh-status-pending">{{ cas.get_type_test_display }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="p-3 text-muted small" style="border: 1px solid var(--border); background: var(--surface-muted);">
+                        Aucun cas disponible dans le catalogue de cette application.
+                    </div>
+                    {% endif %}
+                    {% if form.cas_de_test.errors %}
+                        <div class="text-danger small mt-1">{{ form.cas_de_test.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                        Description / Remarques
+                    </label>
+                    {{ form.description }}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
+                    <a href="{% url 'liste_campagnes' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check-lg"></i>
+                        <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Enregistrer la campagne{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const suiteCasMap = {{ suite_cas_map_json|safe }};
+    const prereqMap = {{ cas_prerequis_json|safe }};
+    const suiteSelect = document.getElementById("{{ form.suite_de_test.id_for_label }}");
+    const tbody = document.getElementById("camp-cas-body");
+    const alertBox = document.getElementById("camp-prereq-alert");
+    const alertList = document.getElementById("camp-prereq-list");
+    const btnAuto = document.getElementById("btn-camp-auto-prereq");
+    const inclureInput = document.getElementById("camp-inclure-prerequis");
+    const countPill = document.getElementById("camp-selected-count");
+    const searchInput = document.getElementById("camp-cas-search");
+
+    function getEffectiveIds() {
+        const ids = new Set();
+        if (suiteSelect && suiteSelect.value && suiteCasMap[suiteSelect.value]) {
+            suiteCasMap[suiteSelect.value].forEach(id => ids.add(Number(id)));
+        }
+        let checkedCount = 0;
+        if (tbody) {
+            tbody.querySelectorAll(".camp-cas-checkbox").forEach(cb => {
+                if (cb.checked) {
+                    checkedCount += 1;
+                    ids.add(Number(cb.value));
+                }
+            });
+        }
+        if (countPill) {
+            countPill.textContent = checkedCount + (checkedCount > 1 ? " cochés" : " coché");
+        }
+        return Array.from(ids);
+    }
+
+    function computeMissing(effectiveIds) {
+        const effectiveSet = new Set(effectiveIds);
+        const missingIds = [];
+        const missingSet = new Set();
+        const msgs = [];
+
+        effectiveIds.forEach(cid => {
+            const info = prereqMap[String(cid)];
+            if (!info) return;
+            const visited = new Set([cid]);
+            let cur = info.prerequis_id;
+            while (cur && !visited.has(cur)) {
+                visited.add(cur);
+                const pInfo = prereqMap[String(cur)];
+                if (!pInfo) break;
+                if (!effectiveSet.has(pInfo.id)) {
+                    if (!missingSet.has(pInfo.id)) {
+                        missingSet.add(pInfo.id);
+                        missingIds.push(pInfo.id);
+                    }
+                    msgs.push(`« ${info.titre} » requiert « ${pInfo.titre} »`);
+                }
+                cur = pInfo.prerequis_id;
+            }
+        });
+        return { missingIds, msgs };
+    }
+
+    function refreshPrereqs() {
+        const effectiveIds = getEffectiveIds();
+        const { missingIds, msgs } = computeMissing(effectiveIds);
+        if (alertBox && alertList) {
+            if (missingIds.length > 0) {
+                alertList.innerHTML = msgs.map(m => `<li>${m}</li>`).join("");
+                alertBox.classList.remove("d-none");
+            } else {
+                alertBox.classList.add("d-none");
+                alertList.innerHTML = "";
+            }
+        }
+    }
+
+    if (suiteSelect) suiteSelect.addEventListener("change", refreshPrereqs);
+    if (tbody) {
+        tbody.addEventListener("change", function (e) {
+            if (e.target.classList.contains("camp-cas-checkbox")) {
+                refreshPrereqs();
+            }
+        });
+    }
+
+    if (btnAuto && tbody) {
+        btnAuto.addEventListener("click", function () {
+            const { missingIds } = computeMissing(getEffectiveIds());
+            missingIds.forEach(mid => {
+                const cb = tbody.querySelector(`.camp-cas-checkbox[value="${mid}"]`);
+                if (cb) cb.checked = true;
+            });
+            if (inclureInput) inclureInput.value = "1";
+            refreshPrereqs();
+        });
+    }
+
+    if (searchInput && tbody) {
+        searchInput.addEventListener("input", function () {
+            const q = searchInput.value.trim().toLowerCase();
+            tbody.querySelectorAll(".camp-cas-row").forEach(row => {
+                row.style.display = !q || (row.dataset.search || "").includes(q) ? "" : "none";
+            });
+        });
+    }
+
+    refreshPrereqs();
+});
+</script>
+{% endblock %}

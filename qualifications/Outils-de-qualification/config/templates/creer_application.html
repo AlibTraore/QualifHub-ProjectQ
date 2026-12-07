@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Modifier l'Application{% else %}Nouvelle Application{% endif %} - Qualification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="qh-surface-card">
+            <div class="d-flex align-items-center justify-content-between gap-3 pb-3 mb-4" style="border-bottom: 1px solid #ECEFEA;">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="qh-kpi-icon" style="width: 40px; height: 40px; background: #E9F5EE; color: #0F5338; border-color: #C5E3D2;">
+                        <i class="bi bi-window"></i>
+                    </span>
+                    <div>
+                        <h2 class="qh-page-title mb-0" style="font-size: 1.15rem;">
+                            {% if form.instance.pk %}Modifier l'Application Cible{% else %}Nouvelle Application Cible{% endif %}
+                        </h2>
+                        <p class="qh-page-sub" style="font-size: 0.8rem;">
+                            Projet : <strong>[{{ projet.code_projet }}] {{ projet.nom_projet }}</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.nom_app.id_for_label }}" class="form-label fw-semibold">
+                        Nom de l'Application <span class="text-danger">*</span>
+                    </label>
+                    {{ form.nom_app }}
+                    {% if form.nom_app.errors %}
+                        <div class="text-danger small mt-1">{{ form.nom_app.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.version_app.id_for_label }}" class="form-label fw-semibold">
+                        Version Déployée
+                    </label>
+                    {{ form.version_app }}
+                    {% if form.version_app.errors %}
+                        <div class="text-danger small mt-1">{{ form.version_app.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                        Description Fonctionnelle
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-2" style="border-top: 1px solid #ECEFEA;">
+                    <a href="{% url 'detail_projet' projet.id %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check-lg"></i>
+                        <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Créer l'Application{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

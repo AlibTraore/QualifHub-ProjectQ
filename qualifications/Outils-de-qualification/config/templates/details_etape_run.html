@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Étapes : {{ resultat_cas.cas_de_test.titre_test }} - Rapport #{{ resultat_cas.execution_run.id }}{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <h1 class="qh-page-title">{{ resultat_cas.cas_de_test.titre_test }}</h1>
+        <p class="qh-page-sub d-flex align-items-center flex-wrap gap-2">
+            <span>{{ resultat_cas.execution_run.campagne.libelle_campagne }}</span>
+            <span>·</span>
+            <span class="badge-code">#{{ resultat_cas.execution_run.id }}</span>
+            {% if resultat_cas.statut_unitaire == 'PASSED' %}
+                <span class="qh-status-pill qh-status-success">Validé</span>
+            {% elif resultat_cas.statut_unitaire == 'FAILED' %}
+                <span class="qh-status-pill qh-status-danger">Échec</span>
+            {% else %}
+                <span class="qh-status-pill qh-status-pending">{{ resultat_cas.statut_unitaire }}</span>
+            {% endif %}
+        </p>
+    </div>
+    <div>
+        <a href="{% url 'detail_run' resultat_cas.execution_run.id %}" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-arrow-left"></i>
+            <span>Retour au rapport</span>
+        </a>
+    </div>
+</div>
+
+<div class="qh-kpi-grid">
+    <div class="qh-kpi-card">
+        <span class="qh-kpi-title">Durée</span>
+        <div class="qh-kpi-value font-mono-code">{{ resultat_cas.duree_unitaire_ms }} ms</div>
+    </div>
+    <div class="qh-kpi-card">
+        <span class="qh-kpi-title">Étapes</span>
+        <div class="qh-kpi-value">{{ etapes.count }}</div>
+    </div>
+    <div class="qh-kpi-card">
+        <span class="qh-kpi-title">Environnement</span>
+        <div class="qh-kpi-value" style="font-size: 1.15rem;">{{ resultat_cas.execution_run.environnement.nom_environnement }}</div>
+    </div>
+</div>
+
+<div class="qh-surface-card">
+    <div class="qh-surface-head">
+        <h2 class="qh-surface-title">Déroulé des étapes</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="qh-table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Ordre</th>
+                    <th>Action</th>
+                    <th>Cible</th>
+                    <th>Valeur</th>
+                    <th>Statut</th>
+                    <th>Durée</th>
+                    <th>Diagnostic</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in etapes %}
+                <tr>
+                    <td>
+                        <span class="badge-code fw-bold">#{{ e.etape_de_test.ordre }}</span>
+                    </td>
+                    <td>
+                        <span class="qh-app-badge">{{ e.etape_de_test.get_action_display }}</span>
+                    </td>
+                    <td>
+                        {% if e.etape_de_test.cible %}
+                            <span class="badge-code" style="color: var(--brand);">{{ e.etape_de_test.cible }}</span>
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small font-mono-code">
+                        {{ e.etape_de_test.valeur|default:"—" }}
+                    </td>
+                    <td>
+                        {% if e.statut_etape == 'PASSED' %}
+                            <span class="qh-status-pill qh-status-success">Validé</span>
+                        {% elif e.statut_etape == 'FAILED' %}
+                            <span class="qh-status-pill qh-status-danger">Échec</span>
+                        {% elif e.statut_etape == 'TIMEOUT' %}
+                            <span class="qh-status-pill qh-status-warning">Timeout</span>
+                        {% else %}
+                            <span class="qh-status-pill qh-status-pending">{{ e.statut_etape }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted font-mono-code" style="font-size: 0.78rem;">
+                        {{ e.duree_unitaire_ms }} ms
+                    </td>
+                    <td class="text-muted small">
+                        {% if e.message_erreur %}
+                            <div class="text-danger font-mono-code p-2" style="background: #FEF2F2; border: 1px solid #FECACA;">
+                                {{ e.message_erreur }}
+                            </div>
+                        {% else %}
+                            <span style="color: #166534;">Conforme</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <p class="mb-0 fw-semibold">Aucune étape enregistrée pour ce cas de test.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

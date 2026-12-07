@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Environnements - {{ active_application.nom_app }}{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <h1 class="qh-page-title">Environnements de {{ active_application.nom_app }}</h1>
+        <p class="qh-page-sub">
+            URLs de déploiement de l'application (Recette, Préprod, Prod)
+        </p>
+    </div>
+    <a href="{% url 'creer_environnement' %}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+        <i class="bi bi-plus-lg"></i>
+        <span>Nouvel Environnement</span>
+    </a>
+</div>
+
+<div class="qh-kpi-grid">
+    <div class="qh-kpi-card">
+        <div class="qh-kpi-top">
+            <div class="qh-kpi-label-wrap">
+                <span class="qh-kpi-icon"><i class="bi bi-hdd-network"></i></span>
+                <span class="qh-kpi-title">Environnements</span>
+            </div>
+            <span class="qh-kpi-mono-tag">Infra QA</span>
+        </div>
+        <div class="qh-kpi-value">{{ environnements|length }}</div>
+        <div class="qh-kpi-foot">Instances de l'application</div>
+    </div>
+
+    <div class="qh-kpi-card">
+        <div class="qh-kpi-top">
+            <div class="qh-kpi-label-wrap">
+                <span class="qh-kpi-icon"><i class="bi bi-layers"></i></span>
+                <span class="qh-kpi-title">Paliers Supportés</span>
+            </div>
+            <span class="qh-kpi-mono-tag">Multi-Env</span>
+        </div>
+        <div class="qh-kpi-value">Recette / Prod</div>
+        <div class="qh-kpi-foot">Ciblage par campagne</div>
+    </div>
+</div>
+
+<div class="qh-surface-card">
+    <div class="qh-surface-head">
+        <h2 class="qh-surface-title">
+            <span>Infrastructures Enregistrées</span>
+            <span class="qh-count-pill">{{ environnements|length }}</span>
+        </h2>
+
+        <div class="qh-filter-pills">
+            <button type="button" class="qh-filter-btn active" data-qh-filter="ALL">Tous</button>
+            <button type="button" class="qh-filter-btn" data-qh-filter="RECETTE">Recette</button>
+            <button type="button" class="qh-filter-btn" data-qh-filter="PREPROD">Pré-production</button>
+            <button type="button" class="qh-filter-btn" data-qh-filter="PROD">Production</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="qh-table">
+            <thead>
+                <tr>
+                    <th>Nom de l'Environnement</th>
+                    <th>Palier</th>
+                    <th>URL de Déploiement</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for env in environnements %}
+                <tr class="qh-row" data-qh-filter-value="{{ env.type_environnement }}">
+                    <td class="fw-semibold" style="color: #18221D;">
+                        <span class="qh-app-badge">
+                            <i class="bi bi-hdd-network"></i>
+                            <span>{{ env.nom_environnement }}</span>
+                        </span>
+                    </td>
+                    <td>
+                        {% if env.type_environnement == 'RECETTE' %}
+                            <span class="qh-status-pill qh-status-success">Recette</span>
+                        {% elif env.type_environnement == 'PREPROD' %}
+                            <span class="qh-status-pill qh-status-warning">Pré-production</span>
+                        {% else %}
+                            <span class="qh-status-pill qh-status-danger">Production</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if env.url_base %}
+                            <a href="{{ env.url_base }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-truncate d-inline-block" style="max-width: 320px; font-size: 0.82rem; color: #0F5338;">
+                                <i class="bi bi-box-arrow-up-right me-1"></i>{{ env.url_base }}
+                            </a>
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                            <a href="{% url 'modifier_environnement' env.id %}" class="btn btn-sm btn-outline-primary" title="Modifier"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'supprimer_environnement' env.id %}" class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet environnement ?');"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">
+                        <i class="bi bi-hdd-network fs-1 d-block mb-2 text-secondary"></i>
+                        <p class="mb-1 fw-semibold">Aucun environnement configuré pour {{ active_application.nom_app }}</p>
+                        <small>Cliquez sur « Nouvel Environnement » pour déclarer l'URL de recette ou de pré-production.</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

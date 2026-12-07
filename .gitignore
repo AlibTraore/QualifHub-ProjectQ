@@ -1,0 +1,19 @@
+# Python & Virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django local state & artifacts
+db.sqlite3
+staticfiles/
+qualifications/Outils-de-qualification/staticfiles/
+qualifications/Outils-de-qualification/media/
+qualifications/Outils-de-qualification/db.sqlite3
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+.env

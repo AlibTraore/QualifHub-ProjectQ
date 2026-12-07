@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Modifier l'Environnement{% else %}Nouvel Environnement{% endif %} - Qualification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="qh-surface-card">
+            <div class="d-flex align-items-center gap-3 pb-3 mb-4" style="border-bottom: 1px solid #ECEFEA;">
+                <span class="qh-kpi-icon" style="width: 40px; height: 40px; background: #E9F5EE; color: #0F5338; border-color: #C5E3D2;">
+                    <i class="bi bi-hdd-network"></i>
+                </span>
+                <div>
+                    <h2 class="qh-page-title mb-0" style="font-size: 1.15rem;">
+                        {% if form.instance.pk %}Modifier l'Environnement{% else %}Nouvel Environnement{% endif %}
+                    </h2>
+                    <p class="qh-page-sub" style="font-size: 0.8rem;">
+                        Application cible : <strong>{{ active_application.nom_app }}</strong>
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.nom_environnement.id_for_label }}" class="form-label fw-semibold">
+                        Nom de l'Environnement <span class="text-danger">*</span>
+                    </label>
+                    {{ form.nom_environnement }}
+                    {% if form.nom_environnement.errors %}
+                        <div class="text-danger small mt-1">{{ form.nom_environnement.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.type_environnement.id_for_label }}" class="form-label fw-semibold">
+                        Type d'Environnement <span class="text-danger">*</span>
+                    </label>
+                    {{ form.type_environnement }}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.url_base.id_for_label }}" class="form-label fw-semibold">
+                        URL de Déploiement <span class="text-danger">*</span>
+                    </label>
+                    {{ form.url_base }}
+                    {% if form.url_base.errors %}
+                        <div class="text-danger small mt-1">{{ form.url_base.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-2" style="border-top: 1px solid #ECEFEA;">
+                    <a href="{% url 'liste_environnements' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check-lg"></i>
+                        <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Enregistrer l'Environnement{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

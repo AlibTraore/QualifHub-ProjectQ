@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block title %}Rapport #{{ run.id }} - Qualification{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <h1 class="qh-page-title">Rapport #{{ run.id }}</h1>
+        <p class="qh-page-sub">
+            <strong>{{ run.campagne.libelle_campagne }}</strong> ·
+            <span class="badge-code">{{ run.environnement.nom_environnement }}</span> ·
+            {{ run.utilisateur.username|default:"Utilisateur Web" }}
+        </p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <a href="{% url 'execution_run' %}" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-arrow-left"></i>
+            <span>Rapports</span>
+        </a>
+        <a href="{% url 'liste_campagnes' %}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-flag"></i>
+            <span>Campagnes</span>
+        </a>
+    </div>
+</div>
+
+<div class="qh-surface-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="qh-surface-title mb-1">Progression</h2>
+            <small class="text-muted" id="status-subtitle">Exécution en cours...</small>
+        </div>
+        <div id="statut-badge">
+            {% if run.statut_global == 'SUCCES' %}
+                <span class="qh-status-pill qh-status-success" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">Succès total</span>
+            {% elif run.statut_global == 'ECHEC_PARTIEL' %}
+                <span class="qh-status-pill qh-status-warning" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">Échec partiel</span>
+            {% elif run.statut_global == 'REJETE' %}
+                <span class="qh-status-pill qh-status-danger" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">Rejet bloquant</span>
+            {% else %}
+                <span class="qh-status-pill qh-status-pending" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">
+                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                    En cours
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="progress mb-2" style="height: 18px; background-color: var(--surface-muted); border: 1px solid var(--border);">
+        <div id="progress-bar"
+             class="progress-bar progress-bar-striped progress-bar-animated bg-primary fw-bold"
+             role="progressbar"
+             style="width: 0%;">
+             0%
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between small text-muted">
+        <span id="progress-counter">Calcul des scénarios...</span>
+        <span id="duree-timer" class="font-mono-code">Durée : 0 ms</span>
+    </div>
+</div>
+
+<div class="qh-surface-card">
+    <div class="qh-surface-head">
+        <h2 class="qh-surface-title">Scénarios exécutés</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="qh-table">
+            <thead>
+                <tr>
+                    <th>Cas de test</th>
+                    <th>Verdict</th>
+                    <th>Durée</th>
+                    <th>Diagnostic</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="resultats-body">
+                {% for r in run.resultats.all %}
+                <tr>
+                    <td class="fw-semibold" style="color: var(--text-title);">{{ r.cas_de_test.titre_test }}</td>
+                    <td>
+                        {% if r.statut_unitaire == 'PASSED' %}
+                            <span class="qh-status-pill qh-status-success">Validé</span>
+                        {% elif r.statut_unitaire == 'FAILED' %}
+                            <span class="qh-status-pill qh-status-danger">Échec</span>
+                        {% elif r.statut_unitaire == 'TIMEOUT' %}
+                            <span class="qh-status-pill qh-status-warning">Dépassement</span>
+                        {% else %}
+                            <span class="qh-status-pill qh-status-pending">{{ r.statut_unitaire }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted font-mono-code" style="font-size: 0.78rem;">{{ r.duree_unitaire_ms }} ms</td>
+                    <td class="text-muted small">
+                        {% if r.message_erreur %}
+                            <span class="text-danger font-mono-code">{{ r.message_erreur }}</span>
+                        {% else %}
+                            <span style="color: #166534;">Conforme</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'detail_etape_run' r.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye me-1"></i>Étapes
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr id="empty-row">
+                    <td colspan="5" class="text-center py-5 text-muted">
+                        <div class="spinner-border text-primary mb-2" role="status"></div>
+                        <p class="mb-0 fw-semibold">Exécution des scénarios en cours...</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const runId = "{{ run.id }}";
+    const progressBar = document.getElementById("progress-bar");
+    const progressCounter = document.getElementById("progress-counter");
+    const dureeTimer = document.getElementById("duree-timer");
+    const statutBadge = document.getElementById("statut-badge");
+    const statusSubtitle = document.getElementById("status-subtitle");
+    const tbody = document.getElementById("resultats-body");
+
+    let isPolling = true;
+
+    async function checkStatus() {
+        if (!isPolling) return;
+
+        try {
+            const response = await fetch(`/runs/${runId}/statut/`);
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            progressBar.style.width = data.pourcentage + "%";
+            progressBar.innerText = data.pourcentage + "%";
+            progressCounter.innerText = `${data.termines} / ${data.total} scénarios exécutés`;
+            dureeTimer.innerText = `Durée : ${data.duree_totale_ms} ms`;
+
+            if (data.resultats && data.resultats.length > 0) {
+                let html = "";
+                data.resultats.forEach(r => {
+                    let badge = "";
+                    if (r.statut === "PASSED") {
+                        badge = '<span class="qh-status-pill qh-status-success">Validé</span>';
+                    } else if (r.statut === "FAILED") {
+                        badge = '<span class="qh-status-pill qh-status-danger">Échec</span>';
+                    } else if (r.statut === "TIMEOUT") {
+                        badge = '<span class="qh-status-pill qh-status-warning">Dépassement</span>';
+                    } else {
+                        badge = `<span class="qh-status-pill qh-status-pending">${r.statut}</span>`;
+                    }
+
+                    let diag = r.erreur
+                        ? `<span class="text-danger font-mono-code">${r.erreur}</span>`
+                        : '<span style="color: #166534;">Conforme</span>';
+
+                    html += `
+                        <tr>
+                            <td class="fw-semibold" style="color: var(--text-title);">${r.cas}</td>
+                            <td>${badge}</td>
+                            <td class="text-muted font-mono-code" style="font-size: 0.78rem;">${r.duree_ms} ms</td>
+                            <td class="text-muted small">${diag}</td>
+                            <td class="text-end">
+                                <a href="/runs/${r.id}/details-etape_run/" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>Étapes
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+
+            if (data.est_termine) {
+                isPolling = false;
+                progressBar.classList.remove("progress-bar-animated", "progress-bar-striped");
+
+                if (data.statut_global === "SUCCES") {
+                    progressBar.classList.replace("bg-primary", "bg-success");
+                    statutBadge.innerHTML = '<span class="qh-status-pill qh-status-success" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">Succès total</span>';
+                    statusSubtitle.innerText = "Exécution terminée sans erreur.";
+                } else if (data.statut_global === "ECHEC_PARTIEL") {
+                    progressBar.classList.replace("bg-primary", "bg-warning");
+                    statutBadge.innerHTML = '<span class="qh-status-pill qh-status-warning" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">Échec partiel</span>';
+                    statusSubtitle.innerText = "Certaines étapes ont échoué.";
+                } else {
+                    progressBar.classList.replace("bg-primary", "bg-danger");
+                    statutBadge.innerHTML = '<span class="qh-status-pill qh-status-danger" style="font-size: 0.84rem; padding: 0.32rem 0.7rem;">Rejet bloquant</span>';
+                    statusSubtitle.innerText = "Une erreur a interrompu l'exécution.";
+                }
+            }
+        } catch (err) {
+            console.error("Erreur de synchronisation du statut :", err);
+        }
+    }
+
+    checkStatus();
+    const intervalId = setInterval(() => {
+        if (!isPolling) {
+            clearInterval(intervalId);
+        } else {
+            checkStatus();
+        }
+    }, 2000);
+});
+</script>
+{% endblock %}

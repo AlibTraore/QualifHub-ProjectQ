@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}Étapes de test - Qualification{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <h1 class="qh-page-title">Étapes de test</h1>
+        {% if active_application %}
+        <p class="qh-page-sub">{{ active_application.nom_app }}</p>
+        {% endif %}
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span id="reorder-status" class="qh-status-pill qh-status-success d-none">
+            <i class="bi bi-check-lg"></i> Ordre enregistré
+        </span>
+        <a href="{% url 'creer_etape' %}{% if cas_selectionne_id %}?cas_id={{ cas_selectionne_id }}{% endif %}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nouvelle étape</span>
+        </a>
+    </div>
+</div>
+
+<!-- Filtre par Cas de Test -->
+<div class="qh-surface-card mb-3" style="padding: 0.8rem 1rem;">
+    <div class="row align-items-center g-2">
+        <div class="col-md-auto">
+            <label for="filtre-cas" class="fw-semibold text-muted small mb-0">Scénario :</label>
+        </div>
+        <div class="col-md-6 col-lg-5">
+            <select id="filtre-cas" class="form-select form-select-sm" onchange="filtrerParCas(this.value)">
+                <option value="">Tous les cas ({{ tous_les_cas.count }})</option>
+                {% for c in tous_les_cas %}
+                <option value="{{ c.id }}" {% if cas_selectionne_id == c.id %}selected{% endif %}>
+                    #{{ c.ordre }} - {{ c.titre_test }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if cas_selectionne_id %}
+        <div class="col-md-auto">
+            <a href="{% url 'liste_etapes' %}" class="btn btn-sm btn-outline-secondary">Réinitialiser</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Regroupement par Cas de Test -->
+<div class="d-flex flex-column gap-3">
+    {% for cas in cas_groupes %}
+    <div class="qh-surface-card p-0">
+        <div class="px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: var(--surface-muted); border-bottom: 1px solid var(--border);">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <span class="badge-code">#{{ cas.ordre }}</span>
+                <h2 class="mb-0 fw-bold" style="font-size: 0.94rem;">{{ cas.titre_test }}</h2>
+                {% for s in cas.suites_playlist.all %}
+                <span class="qh-app-badge">{{ s.nom_suite }}</span>
+                {% empty %}
+                <span class="badge-code">Catalogue</span>
+                {% endfor %}
+                {% if cas.prerequis %}
+                <span class="qh-status-pill qh-status-warning"><i class="bi bi-link-45deg"></i>Pré-requis : {{ cas.prerequis.titre_test }}</span>
+                {% endif %}
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="qh-count-pill">{{ cas.etapes.count }} étape{{ cas.etapes.count|pluralize }}</span>
+                <a href="{% url 'creer_etape' %}?cas_id={{ cas.id }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg"></i> Ajouter
+                </a>
+            </div>
+        </div>
+
+        <div class="p-3">
+            <div class="table-responsive">
+                <table class="qh-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 90px;">Ordre</th>
+                            <th style="width: 170px;">Action</th>
+                            <th>Cible</th>
+                            <th>Valeur</th>
+                            <th>Résultat attendu</th>
+                            <th class="text-end" style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="sortable-etape-list" data-cas-id="{{ cas.id }}">
+                        {% for etape in cas.etapes.all %}
+                        <tr class="sortable-etape-row qh-row" data-id="{{ etape.id }}">
+                            <td class="text-center">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-grip-vertical text-muted me-1 handle" title="Réorganiser" style="cursor: move;"></i>
+                                    <span class="badge-code etape-ordre-badge">#{{ etape.ordre }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                {% if etape.action == 'GOTO' %}
+                                    <span class="qh-app-badge">{{ etape.get_action_display }}</span>
+                                {% elif etape.action == 'CLICK' or etape.action == 'FILL' or etape.action == 'VIRTUAL_KEYBOARD' %}
+                                    <span class="qh-status-pill qh-status-success">{{ etape.get_action_display }}</span>
+                                {% elif 'ASSERT' in etape.action %}
+                                    <span class="qh-status-pill qh-status-warning">{{ etape.get_action_display }}</span>
+                                {% else %}
+                                    <span class="qh-status-pill qh-status-pending">{{ etape.get_action_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if etape.cible %}
+                                    <span class="badge-code" style="color: var(--brand);">{{ etape.cible }}</span>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">
+                                {% if etape.valeur %}
+                                    <span class="badge-code">{{ etape.valeur }}</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">{{ etape.resultat_attendu|default:"—" }}</td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                    <a href="{% url 'modifier_etape' etape.id %}" class="btn btn-sm btn-outline-primary" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'supprimer_etape' etape.id %}" class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="return confirm('Supprimer l\'étape #{{ etape.ordre }} ?');">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted small">
+                                Aucune étape.
+                                <a href="{% url 'creer_etape' %}?cas_id={{ cas.id }}" class="text-primary fw-semibold">Ajouter une étape</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="qh-surface-card text-center py-5 text-muted">
+        <p class="fw-semibold mb-2">Aucun scénario trouvé</p>
+        <a href="{% url 'creer_cas' %}" class="btn btn-primary btn-sm">Créer un cas de test</a>
+    </div>
+    {% endfor %}
+</div>
+
+{% csrf_token %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+function filtrerParCas(casId) {
+    if (casId) {
+        window.location.href = "{% url 'liste_etapes' %}?cas_id=" + casId;
+    } else {
+        window.location.href = "{% url 'liste_etapes' %}";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    const statusBadge = document.getElementById("reorder-status");
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    const lists = document.querySelectorAll(".sortable-etape-list");
+
+    lists.forEach(list => {
+        if (typeof Sortable !== "undefined" && list.children.length > 1) {
+            new Sortable(list, {
+                animation: 150,
+                handle: ".handle",
+                ghostClass: "table-active",
+                onEnd: function() {
+                    const rows = list.querySelectorAll(".sortable-etape-row");
+                    const orderedIds = [];
+
+                    rows.forEach((row, index) => {
+                        const badge = row.querySelector(".etape-ordre-badge");
+                        if (badge) {
+                            badge.textContent = "#" + (index + 1);
+                        }
+                        orderedIds.push(parseInt(row.getAttribute("data-id")));
+                    });
+
+                    fetch("{% url 'reordonner_etapes' %}", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfToken
+                        },
+                        body: JSON.stringify({ ordre_ids: orderedIds })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === "ok" && statusBadge) {
+                            statusBadge.classList.remove("d-none");
+                            setTimeout(() => {
+                                statusBadge.classList.add("d-none");
+                            }, 2500);
+                        }
+                    })
+                    .catch(err => console.error("Erreur réorganisation des étapes:", err));
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

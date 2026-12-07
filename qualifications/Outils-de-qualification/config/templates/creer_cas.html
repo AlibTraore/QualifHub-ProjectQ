@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Modifier le Cas de Test{% else %}Nouveau Cas de Test{% endif %} - Qualification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+        <div class="qh-surface-card">
+            <div class="pb-3 mb-4" style="border-bottom: 1px solid var(--border-subtle);">
+                <h2 class="qh-page-title mb-1" style="font-size: 1.15rem;">
+                    {% if form.instance.pk %}Modifier le Cas de Test{% else %}Nouveau Cas de Test{% endif %}
+                </h2>
+                {% if active_application %}
+                <p class="qh-page-sub mb-0">Catalogue de <strong>{{ active_application.nom_app }}</strong></p>
+                {% endif %}
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.titre_test.id_for_label }}" class="form-label fw-semibold">
+                        Titre du cas de test <span class="text-danger">*</span>
+                    </label>
+                    {{ form.titre_test }}
+                    {% if form.titre_test.errors %}
+                        <div class="text-danger small mt-1">{{ form.titre_test.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="{{ form.niveau_priorite.id_for_label }}" class="form-label fw-semibold">
+                            Priorité
+                        </label>
+                        {{ form.niveau_priorite }}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="{{ form.type_test.id_for_label }}" class="form-label fw-semibold">
+                            Type
+                        </label>
+                        {{ form.type_test }}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="{{ form.prerequis.id_for_label }}" class="form-label fw-semibold">
+                            Pré-requis E2E
+                        </label>
+                        {{ form.prerequis }}
+                        {% if form.prerequis.errors %}
+                            <div class="text-danger small mt-1">{{ form.prerequis.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                        Description / Scénario <span class="text-danger">*</span>
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold d-block">
+                        Inclure dans des suites <span class="text-muted fw-normal small">(optionnel)</span>
+                    </label>
+                    {% if form.suites.field.queryset.exists %}
+                    <div class="p-3" style="border: 1px solid var(--border); background: var(--surface-muted);">
+                        <div class="row g-2">
+                            {% for cb in form.suites %}
+                            <div class="col-sm-6">
+                                <label class="d-flex align-items-center gap-2 mb-0 small" style="cursor: pointer;">
+                                    {{ cb.tag }}
+                                    <span>{{ cb.choice_label }}</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="p-2 px-3 small text-muted" style="border: 1px solid var(--border-subtle); background: var(--surface-muted);">
+                        Aucune suite créée pour le moment. Ce cas sera enregistré dans le catalogue de l'application.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
+                    <a href="{% url 'liste_cas' %}" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-check-lg"></i>
+                        <span>{% if form.instance.pk %}Enregistrer les modifications{% else %}Enregistrer le cas{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

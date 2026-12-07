@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ application.nom_app }} - Qualification{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge-code">{{ projet.code_projet }}</span>
+            <span class="qh-app-badge">v{{ application.version_app }}</span>
+        </div>
+        <h1 class="qh-page-title">{{ application.nom_app }}</h1>
+        {% if application.description %}
+        <p class="qh-page-sub">{{ application.description }}</p>
+        {% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'creer_environnement' %}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i><span>Environnement</span>
+        </a>
+        <a href="{% url 'creer_suite' %}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i><span>Suite</span>
+        </a>
+        <a href="{% url 'creer_cas' %}" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i><span>Cas</span>
+        </a>
+        <a href="{% url 'creer_campagne' %}" class="btn btn-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i><span>Campagne</span>
+        </a>
+    </div>
+</div>
+
+<div class="qh-kpi-grid">
+    <a href="{% url 'liste_environnements' %}" class="qh-kpi-card">
+        <span class="qh-kpi-title">Environnements</span>
+        <div class="qh-kpi-value">{{ environnements|length }}</div>
+    </a>
+    <a href="{% url 'liste_suites' %}" class="qh-kpi-card">
+        <span class="qh-kpi-title">Suites (Playlists)</span>
+        <div class="qh-kpi-value">{{ suites|length }}</div>
+    </a>
+    <a href="{% url 'liste_cas' %}" class="qh-kpi-card">
+        <span class="qh-kpi-title">Cas de test ({{ nb_etapes }} étapes)</span>
+        <div class="qh-kpi-value">{{ cas_list|length }}</div>
+    </a>
+    <a href="{% url 'liste_campagnes' %}" class="qh-kpi-card">
+        <span class="qh-kpi-title">Campagnes</span>
+        <div class="qh-kpi-value">{{ campagnes|length }}</div>
+    </a>
+</div>
+
+<div class="qh-surface-card mb-4">
+    <div class="qh-surface-head">
+        <h2 class="qh-surface-title">
+            <span>Environnements</span>
+            <span class="qh-count-pill">{{ environnements|length }}</span>
+        </h2>
+        <a href="{% url 'creer_environnement' %}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-plus-lg me-1"></i>Ajouter
+        </a>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% for env in environnements %}
+        <div class="p-2 px-3 d-flex align-items-center gap-2" style="background: var(--surface-muted); border: 1px solid var(--border);">
+            <span class="fw-semibold small">{{ env.nom_environnement }}</span>
+            <span class="badge-code">{{ env.get_type_environnement_display }}</span>
+            <a href="{{ env.url_base }}" target="_blank" rel="noopener noreferrer" class="small text-decoration-none" style="color: var(--brand);">
+                <i class="bi bi-box-arrow-up-right me-1"></i>{{ env.url_base }}
+            </a>
+        </div>
+        {% empty %}
+        <p class="text-muted small mb-0">
+            Aucun environnement configuré.
+            <a href="{% url 'creer_environnement' %}" class="text-primary fw-semibold text-decoration-none">Ajouter un environnement</a>.
+        </p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="qh-surface-card h-100">
+            <div class="qh-surface-head">
+                <h2 class="qh-surface-title">Catalogue des cas</h2>
+                <a href="{% url 'liste_cas' %}" class="btn btn-sm btn-outline-primary">Tout voir</a>
+            </div>
+            <div class="table-responsive">
+                <table class="qh-table">
+                    <thead>
+                        <tr>
+                            <th>Scénario</th>
+                            <th>Suites</th>
+                            <th class="text-end">Étapes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cas in cas_list|slice:":8" %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ cas.titre_test }}</div>
+                                {% if cas.prerequis %}
+                                <small class="text-muted">Pré-requis : {{ cas.prerequis.titre_test }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for s in cas.suites_playlist.all %}
+                                        <span class="badge-code">{{ s.nom_suite }}</span>
+                                    {% empty %}
+                                        <span class="text-muted small">Catalogue</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'liste_etapes' %}?cas_id={{ cas.id }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-lightning-charge"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center py-4 text-muted small">
+                                Aucun cas de test dans cette application.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="qh-surface-card h-100">
+            <div class="qh-surface-head">
+                <h2 class="qh-surface-title">Campagnes &amp; Rapports</h2>
+                <a href="{% url 'execution_run' %}" class="btn btn-sm btn-outline-primary">Historique</a>
+            </div>
+
+            {% if campagnes %}
+            <div class="mb-3 d-flex flex-column gap-2">
+                {% for camp in campagnes|slice:":4" %}
+                <div class="p-2 px-3 d-flex justify-content-between align-items-center" style="background: var(--surface-muted); border: 1px solid var(--border);">
+                    <div>
+                        <div class="fw-semibold small">{{ camp.libelle_campagne }}</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">{{ camp.environnement.nom_environnement }} · {{ camp.get_cas_de_test.count }} cas</div>
+                    </div>
+                    <a href="{% url 'lancer_campagne' camp.id %}" class="btn btn-sm btn-primary" onclick="return confirm('Lancer la campagne « {{ camp.libelle_campagne }} » ?');">
+                        <i class="bi bi-play-fill"></i> Lancer
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="qh-table">
+                    <thead>
+                        <tr>
+                            <th>Tir</th>
+                            <th>Statut</th>
+                            <th class="text-end">Rapport</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for run in derniers_runs %}
+                        <tr>
+                            <td class="small">
+                                <span class="badge-code">#{{ run.id }}</span>
+                                <span class="ms-1 fw-semibold">{{ run.campagne.libelle_campagne }}</span>
+                            </td>
+                            <td>
+                                {% if run.statut_global == 'SUCCES' %}
+                                    <span class="qh-status-pill qh-status-success">Succès</span>
+                                {% elif run.statut_global == 'ECHEC_PARTIEL' %}
+                                    <span class="qh-status-pill qh-status-warning">Échec partiel</span>
+                                {% elif run.statut_global == 'EN_COURS' %}
+                                    <span class="qh-status-pill qh-status-pending">En cours</span>
+                                {% else %}
+                                    <span class="qh-status-pill qh-status-danger">Rejeté</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'detail_run' run.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center py-3 text-muted small">
+                                Aucun tir exécuté pour cette application.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ projet.nom_projet }} - Applications Cibles{% endblock %}
+
+{% block content %}
+<div class="qh-page-head">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge-code">{{ projet.code_projet }}</span>
+            <span class="qh-status-pill qh-status-success">Projet Actif</span>
+        </div>
+        <h1 class="qh-page-title">{{ projet.nom_projet }}</h1>
+        <p class="qh-page-sub">Sélectionnez une application cible pour accéder à son workspace (environnements, suites, cas, campagnes et rapports).</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'liste_projets' %}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-arrow-left"></i>
+            <span>Tous les Projets</span>
+        </a>
+        <a href="{% url 'creer_application' %}?projet_id={{ projet.id }}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nouvelle Application</span>
+        </a>
+    </div>
+</div>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="qh-surface-title">
+        <i class="bi bi-window text-primary"></i>
+        <span>Applications Cibles du Projet</span>
+        <span class="qh-count-pill">{{ applications|length }}</span>
+    </h2>
+</div>
+
+<div class="qh-card-grid">
+    {% for app in applications %}
+    <div class="qh-supabase-card">
+        <div>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <span class="qh-app-badge">
+                    <i class="bi bi-window"></i>
+                    <span>v{{ app.version_app }}</span>
+                </span>
+                <div class="d-inline-flex gap-1">
+                    <a href="{% url 'modifier_application' app.id %}" class="btn btn-sm btn-outline-primary" title="Modifier">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <a href="{% url 'supprimer_application' app.id %}" class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="return confirm('Confirmez-vous la suppression de {{ app.nom_app }} ?');">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </div>
+            </div>
+
+            <a href="{% url 'workspace_application' app.id %}" class="text-decoration-none">
+                <h3 class="h5 fw-bold mb-1" style="color: var(--text-title);">{{ app.nom_app }}</h3>
+            </a>
+            {% if app.description %}
+                <p class="text-muted small mb-0">{{ app.description|truncatechars:110 }}</p>
+            {% else %}
+                <p class="text-muted small mb-0">Workspace de qualification Playwright dédié.</p>
+            {% endif %}
+        </div>
+
+        <div class="d-grid gap-2" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="p-2 rounded-3 text-center" style="background: #F6F8F7; border: 1px solid var(--border);">
+                <div class="fw-bold">{{ app.nb_envs }}</div>
+                <div class="text-muted" style="font-size: 0.68rem;">Env{{ app.nb_envs|pluralize }}</div>
+            </div>
+            <div class="p-2 rounded-3 text-center" style="background: #F6F8F7; border: 1px solid var(--border);">
+                <div class="fw-bold">{{ app.nb_suites }}</div>
+                <div class="text-muted" style="font-size: 0.68rem;">Suite{{ app.nb_suites|pluralize }}</div>
+            </div>
+            <div class="p-2 rounded-3 text-center" style="background: #F6F8F7; border: 1px solid var(--border);">
+                <div class="fw-bold">{{ app.nb_cas }}</div>
+                <div class="text-muted" style="font-size: 0.68rem;">Cas QA</div>
+            </div>
+            <div class="p-2 rounded-3 text-center" style="background: #F6F8F7; border: 1px solid var(--border);">
+                <div class="fw-bold">{{ app.nb_campagnes }}</div>
+                <div class="text-muted" style="font-size: 0.68rem;">Camp.</div>
+            </div>
+        </div>
+
+        <div class="pt-2" style="border-top: 1px solid #ECEFEA;">
+            <a href="{% url 'workspace_application' app.id %}" class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+                <span>Ouvrir le Workspace</span>
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="qh-surface-card text-center py-5 text-muted" style="grid-column: 1 / -1;">
+        <i class="bi bi-window-plus fs-1 d-block mb-2 text-secondary"></i>
+        <p class="fw-semibold mb-1">Aucune application cible dans ce projet</p>
+        <small class="d-block mb-3">Déclarez une application web (Portail Client, Back-Office...) pour configurer ses environnements et ses tests.</small>
+        <a href="{% url 'creer_application' %}?projet_id={{ projet.id }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Ajouter une Application
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
